@@ -8,14 +8,17 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/subscription_repository.dart';
+import '../../settings/data/budget_repository.dart';
+import '../../settings/domain/budget_rules.dart';
 import '../models/subscription.dart';
 import '../domain/subscription_business_rules.dart';
 import '../../../core/services/ocr_service.dart';
 
 class SubscriptionFormScreen extends StatefulWidget {
-  const SubscriptionFormScreen({this.subscription, super.key});
+  const SubscriptionFormScreen({this.subscription, this.budgetRepository, super.key});
 
   final Subscription? subscription;
+  final BudgetRepository? budgetRepository;
 
   @override
   State<SubscriptionFormScreen> createState() => _SubscriptionFormScreenState();
@@ -28,6 +31,7 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
   final _repository = SubscriptionRepository();
   final _imagePicker = ImagePicker();
   final _ocrService = OcrService();
+  late final BudgetRepository _budgetRepository;
   late DateTime _nextDueDate;
   BillingCycle _billingCycle = BillingCycle.monthly;
   bool _isTrial = false;
@@ -37,6 +41,7 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
   @override
   void initState() {
     super.initState();
+    _budgetRepository = widget.budgetRepository ?? BudgetRepository();
     final subscription = widget.subscription;
     _nameController.text = subscription?.name ?? '';
     _categoryController.text = subscription?.category ?? '';
@@ -168,8 +173,7 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
     }
     final price = SubscriptionBusinessRules.parsePrice(_priceController.text);
 
-    setState(() => _isSaving = true);
-    final subscription = Subscription(
+    final proposed = Subscription(
       id: widget.subscription?.id,
       name: name,
       category: category,
@@ -181,6 +185,21 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
       updatedAt: DateTime.now(),
       isActive: true,
     );
+    final budget = await _budgetRepository.getMonthlyBudget();
+    if (budget != null) {
+      final subscriptions = await _repository.getActiveSubscriptions();
+      final others = subscriptions.where((item) => item.id != widget.subscription?.id);
+      final projected = SubscriptionBusinessRules.monthlyBurnRate([...others, proposed]);
+      if (BudgetRules.wouldExceed(current: 0, addition: projected, budget: budget) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Over our monthly budget.')),
+        );
+        return;
+      }
+    }
+
+    setState(() => _isSaving = true);
+    final subscription = proposed;
     try {
       final savedId = widget.subscription == null
           ? await _repository.insert(subscription)

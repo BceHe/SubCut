@@ -50,4 +50,11 @@ class BudgetRules {
     }
     return BudgetStatus(spent: spent, budget: budget);
   }
+
+  static bool wouldExceed({required int current, required int addition, required int budget}) {
+    if (current < 0 || addition < 0 || budget <= 0) {
+      throw ArgumentError('Current and addition must be non-negative and budget must be positive.');
+    }
+    return current + addition > budget;
+  }
 }

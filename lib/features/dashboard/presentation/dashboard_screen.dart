@@ -5,6 +5,7 @@ import '../../../routes/app_routes.dart';
 import '../../settings/data/budget_repository.dart';
 import '../../settings/domain/budget_rules.dart';
 import '../widgets/monthly_budget_card.dart';
+import '../widgets/subscription_pie_chart.dart';
 import '../../subscriptions/data/subscription_repository.dart';
 import '../../subscriptions/models/subscription.dart';
 import '../../subscriptions/widgets/subscription_card.dart';
@@ -68,6 +69,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: const Text('Ringkasan'),
         actions: [
           IconButton(
+            tooltip: 'Riwayat',
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.history),
+            icon: const Icon(Icons.history),
+          ),
+          IconButton(
             tooltip: 'Profil',
             onPressed: _openProfile,
             icon: const Icon(Icons.person_outline),
@@ -125,6 +131,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                SubscriptionPieChart(subscriptions: subscriptions),
                 const SizedBox(height: 12),
                 if (data.budget case final budget?)
                   MonthlyBudgetCard(

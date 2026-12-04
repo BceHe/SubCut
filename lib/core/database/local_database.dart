@@ -7,7 +7,7 @@ class LocalDatabase {
 
   static final instance = LocalDatabase._();
   static const _databaseName = 'subcut.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
   static const _databaseKeyName = 'subcut_database_key';
   static const _secureStorage = FlutterSecureStorage();
 
@@ -49,6 +49,21 @@ class LocalDatabase {
               'ALTER TABLE subscriptions ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1');
           await database.execute(
               'CREATE INDEX idx_subscriptions_user_active ON subscriptions(user_id, is_active)');
+        }
+        if (oldVersion < 3) {
+          await database.execute('''
+            CREATE TABLE monthly_budgets (
+              month_key TEXT NOT NULL,
+              amount INTEGER NOT NULL CHECK (amount > 0),
+              user_id INTEGER NOT NULL DEFAULT 1,
+              PRIMARY KEY (month_key, user_id),
+              FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+          ''');
+          await database.execute(
+              'ALTER TABLE transaction_records ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1');
+          await database.execute(
+              'CREATE INDEX idx_transactions_user_date ON transaction_records(user_id, transaction_date)');
         }
       },
       onCreate: (database, version) async {
@@ -96,6 +111,7 @@ class LocalDatabase {
             raw_text TEXT,
             confidence REAL,
             created_at TEXT NOT NULL,
+            user_id INTEGER NOT NULL DEFAULT 1,
             FOREIGN KEY (subscription_id) REFERENCES subscriptions(id) ON DELETE SET NULL
           )
         ''');
@@ -107,11 +123,23 @@ class LocalDatabase {
             updated_at TEXT NOT NULL
           )
         ''');
+        await database.execute('''
+          CREATE TABLE monthly_budgets (
+            month_key TEXT NOT NULL,
+            amount INTEGER NOT NULL CHECK (amount > 0),
+            user_id INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (month_key, user_id),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+          )
+        ''');
         await database.execute(
           'CREATE INDEX idx_subscriptions_due_date ON subscriptions(next_due_date, is_active)',
         );
         await database.execute(
           'CREATE INDEX idx_transactions_subscription_date ON transaction_records(subscription_id, transaction_date)',
+        );
+        await database.execute(
+          'CREATE INDEX idx_transactions_user_date ON transaction_records(user_id, transaction_date)',
         );
         await database.execute(
           'CREATE INDEX idx_subscriptions_merchant_key ON subscriptions(merchant_key)',

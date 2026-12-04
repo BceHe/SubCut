@@ -38,6 +38,11 @@ void main() {
       expect(exceeded.percentage, 120);
       expect(exceeded.isExceeded, isTrue);
     });
+
+    test('detects a proposed subscription over the limit', () {
+      expect(BudgetRules.wouldExceed(current: 0, addition: 100, budget: 100), isFalse);
+      expect(BudgetRules.wouldExceed(current: 0, addition: 101, budget: 100), isTrue);
+    });
   });
 
   testWidgets('saves budget from profile settings',

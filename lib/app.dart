@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'features/dashboard/presentation/dashboard_screen.dart';
+import 'features/dashboard/presentation/history_screen.dart';
 import 'features/settings/data/budget_repository.dart';
 import 'features/settings/data/profile_repository.dart';
 import 'features/settings/presentation/profile_entry_gate.dart';
@@ -102,8 +103,11 @@ class SubCutApp extends StatelessWidget {
             return MaterialPageRoute(
               builder: (_) => SubscriptionFormScreen(
                 subscription: settings.arguments as Subscription?,
+                budgetRepository: budget,
               ),
             );
+          case AppRoutes.history:
+            return MaterialPageRoute(builder: (_) => const HistoryScreen());
           default:
             return MaterialPageRoute(builder: (_) => const DashboardScreen());
         }
