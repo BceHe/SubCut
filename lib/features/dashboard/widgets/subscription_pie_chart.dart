@@ -41,7 +41,18 @@ class SubscriptionPieChart extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 16),
-          SizedBox(height: 190, child: CustomPaint(painter: _PiePainter(values: chartSlices.map((item) => item.amount.toDouble()).toList(), colors: colors))),
+          SizedBox(
+            width: double.infinity,
+            height: 190,
+            child: CustomPaint(
+              painter: _PiePainter(
+                values: chartSlices
+                    .map((item) => item.amount.toDouble())
+                    .toList(),
+                colors: colors,
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           ...chartSlices.asMap().entries.map((entry) {
             final item = entry.value;
