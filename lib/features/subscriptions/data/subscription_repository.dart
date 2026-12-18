@@ -8,15 +8,16 @@ class SubscriptionRepository {
   SubscriptionRepository({LocalDatabase? database})
       : _database = database ?? LocalDatabase.instance;
 
-  static final List<Subscription> _webSubscriptions = [];
-  static int _nextWebId = 1;
+  static final Map<int, List<Subscription>> _webSubscriptionsByUser = {};
+  static final Map<int, int> _nextWebIdByUser = {};
   final LocalDatabase _database;
 
   int get _userId => AuthService.currentUser?.id ?? 1;
 
   Future<List<Subscription>> getActiveSubscriptions() async {
     if (kIsWeb) {
-      final subscriptions = _webSubscriptions
+      final subscriptions = (_webSubscriptionsByUser[_userId] ??
+              const <Subscription>[])
           .where((item) => item.isActive)
           .toList()
         ..sort(
@@ -35,7 +36,8 @@ class SubscriptionRepository {
 
   Future<Subscription?> getById(int id) async {
     if (kIsWeb) {
-      for (final subscription in _webSubscriptions) {
+      for (final subscription
+          in _webSubscriptionsByUser[_userId] ?? const <Subscription>[]) {
         if (subscription.id == id) {
           return subscription;
         }
@@ -50,8 +52,9 @@ class SubscriptionRepository {
 
   Future<int> insert(Subscription subscription) async {
     if (kIsWeb) {
-      final id = _nextWebId++;
-      _webSubscriptions.add(
+      final id = (_nextWebIdByUser[_userId] ?? 0) + 1;
+      _nextWebIdByUser[_userId] = id;
+      (_webSubscriptionsByUser[_userId] ??= []).add(
         subscription.copyWith(
           id: id,
           createdAt: DateTime.now(),
@@ -68,13 +71,14 @@ class SubscriptionRepository {
 
   Future<int> update(Subscription subscription) async {
     if (kIsWeb) {
+      final subscriptions =
+          _webSubscriptionsByUser[_userId] ?? const <Subscription>[];
       final index =
-          _webSubscriptions.indexWhere((item) => item.id == subscription.id);
+          subscriptions.indexWhere((item) => item.id == subscription.id);
       if (index == -1) {
         return 0;
       }
-      _webSubscriptions[index] =
-          subscription.copyWith(updatedAt: DateTime.now());
+      subscriptions[index] = subscription.copyWith(updatedAt: DateTime.now());
       return 1;
     }
     final database = await _database.database;
@@ -88,11 +92,13 @@ class SubscriptionRepository {
 
   Future<int> delete(int id) async {
     if (kIsWeb) {
-      final index = _webSubscriptions.indexWhere((item) => item.id == id);
+      final subscriptions =
+          _webSubscriptionsByUser[_userId] ?? const <Subscription>[];
+      final index = subscriptions.indexWhere((item) => item.id == id);
       if (index == -1) {
         return 0;
       }
-      _webSubscriptions[index] = _webSubscriptions[index].copyWith(
+      subscriptions[index] = subscriptions[index].copyWith(
         isActive: false,
         updatedAt: DateTime.now(),
       );

@@ -42,7 +42,11 @@ class _ProfileEntryGateState extends State<ProfileEntryGate> {
   @override
   Widget build(BuildContext context) {
     if (_savedName != null) {
-      return DashboardScreen(budgetRepository: widget.budgetRepository);
+      return DashboardScreen(
+        budgetRepository: widget.budgetRepository,
+        profileRepository: widget.repository,
+        initialName: _savedName,
+      );
     }
 
     return FutureBuilder<String?>(
@@ -72,7 +76,11 @@ class _ProfileEntryGateState extends State<ProfileEntryGate> {
         }
         final name = snapshot.data;
         if (name != null && name.trim().isNotEmpty) {
-          return DashboardScreen(budgetRepository: widget.budgetRepository);
+          return DashboardScreen(
+            budgetRepository: widget.budgetRepository,
+            profileRepository: widget.repository,
+            initialName: name,
+          );
         }
         return ProfileForm(
           repository: widget.repository,

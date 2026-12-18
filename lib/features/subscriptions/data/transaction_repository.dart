@@ -9,24 +9,28 @@ class TransactionRepository {
       : _database = database ?? LocalDatabase.instance;
 
   final LocalDatabase _database;
-  static final List<TransactionRecord> _webRecords = [];
+  static final Map<int, List<TransactionRecord>> _webRecordsByUser = {};
   int get _userId => AuthService.currentUser?.id ?? 1;
 
   Future<void> insert(TransactionRecord record) async {
     if (kIsWeb) {
-      _webRecords.add(record);
+      (_webRecordsByUser[_userId] ??= []).add(record);
       return;
     }
     final database = await _database.database;
-    await database.insert('transaction_records', record.toMap(userId: _userId)..remove('id'));
+    await database.insert(
+        'transaction_records', record.toMap(userId: _userId)..remove('id'));
   }
 
   Future<List<TransactionRecord>> getForMonth(DateTime month) async {
     final start = DateTime(month.year, month.month);
     final end = DateTime(month.year, month.month + 1);
     if (kIsWeb) {
-      return _webRecords.where((record) =>
-          !record.transactionDate.isBefore(start) && record.transactionDate.isBefore(end)).toList();
+      return (_webRecordsByUser[_userId] ?? const <TransactionRecord>[])
+          .where((record) =>
+              !record.transactionDate.isBefore(start) &&
+              record.transactionDate.isBefore(end))
+          .toList();
     }
     final database = await _database.database;
     final rows = await database.query(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../routes/app_routes.dart';
 import '../../settings/data/budget_repository.dart';
+import '../../settings/data/profile_repository.dart';
 import '../../settings/domain/budget_rules.dart';
 import '../widgets/monthly_budget_card.dart';
 import '../widgets/subscription_pie_chart.dart';
@@ -12,9 +13,16 @@ import '../../subscriptions/widgets/subscription_card.dart';
 import '../../subscriptions/domain/subscription_business_rules.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({this.budgetRepository, super.key});
+  const DashboardScreen({
+    this.budgetRepository,
+    this.profileRepository,
+    this.initialName,
+    super.key,
+  });
 
   final BudgetRepository? budgetRepository;
+  final ProfileRepository? profileRepository;
+  final String? initialName;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -23,12 +31,19 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final _repository = SubscriptionRepository();
   late final BudgetRepository _budgetRepository;
-  late Future<({List<Subscription> subscriptions, int? budget})> _dataFuture;
+  late final ProfileRepository _profileRepository;
+  late Future<
+      ({
+        List<Subscription> subscriptions,
+        int? budget,
+        String? name,
+      })> _dataFuture;
 
   @override
   void initState() {
     super.initState();
     _budgetRepository = widget.budgetRepository ?? BudgetRepository();
+    _profileRepository = widget.profileRepository ?? ProfileRepository();
     _reload();
   }
 
@@ -36,11 +51,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _dataFuture = _loadDashboardData();
   }
 
-  Future<({List<Subscription> subscriptions, int? budget})>
-      _loadDashboardData() async {
+  Future<
+      ({
+        List<Subscription> subscriptions,
+        int? budget,
+        String? name,
+      })> _loadDashboardData() async {
     final subscriptions = await _repository.getActiveSubscriptions();
     final budget = await _budgetRepository.getMonthlyBudget();
-    return (subscriptions: subscriptions, budget: budget);
+    final name = await _profileRepository.getName();
+    return (subscriptions: subscriptions, budget: budget, name: name);
   }
 
   Future<void> _openForm([Subscription? subscription]) async {
@@ -80,7 +100,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<({List<Subscription> subscriptions, int? budget})>(
+      body: FutureBuilder<
+          ({
+            List<Subscription> subscriptions,
+            int? budget,
+            String? name,
+          })>(
         future: _dataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -98,7 +123,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
               children: [
-                Text('Halo, selamat datang kembali',
+                Text(
+                    (widget.initialName ?? data.name)?.trim().isNotEmpty == true
+                        ? 'Halo, ${widget.initialName ?? data.name}'
+                        : 'Halo, selamat datang kembali',
                     style: Theme.of(context).textTheme.bodyLarge),
                 const SizedBox(height: 4),
                 Text('Pantau biaya berulangmu dengan tenang.',

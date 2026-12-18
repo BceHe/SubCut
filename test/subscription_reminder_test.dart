@@ -3,16 +3,27 @@ import 'package:subcut/features/subscriptions/domain/subscription_business_rules
 
 void main() {
   test('creates H-3 and H-1 reminders at 09:00', () {
-    final dates = SubscriptionBusinessRules.reminderDates(
-      DateTime(2026, 11, 20), now: DateTime(2026, 11, 1),
+    final reminders = SubscriptionBusinessRules.reminders(
+      DateTime(2026, 11, 20),
+      now: DateTime(2026, 11, 1),
     );
-    expect(dates, [DateTime(2026, 11, 17, 9), DateTime(2026, 11, 19, 9)]);
+    expect(
+      reminders,
+      [
+        (daysBefore: 3, scheduledAt: DateTime(2026, 11, 17, 9)),
+        (daysBefore: 1, scheduledAt: DateTime(2026, 11, 19, 9)),
+      ],
+    );
   });
 
   test('does not return reminders that already passed', () {
-    final dates = SubscriptionBusinessRules.reminderDates(
-      DateTime(2026, 11, 20), now: DateTime(2026, 11, 18),
+    final reminders = SubscriptionBusinessRules.reminders(
+      DateTime(2026, 11, 20),
+      now: DateTime(2026, 11, 18),
     );
-    expect(dates, [DateTime(2026, 11, 19, 9)]);
+    expect(
+      reminders,
+      [(daysBefore: 1, scheduledAt: DateTime(2026, 11, 19, 9))],
+    );
   });
 }

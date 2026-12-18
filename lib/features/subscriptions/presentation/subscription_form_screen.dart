@@ -15,7 +15,8 @@ import '../domain/subscription_business_rules.dart';
 import '../../../core/services/ocr_service.dart';
 
 class SubscriptionFormScreen extends StatefulWidget {
-  const SubscriptionFormScreen({this.subscription, this.budgetRepository, super.key});
+  const SubscriptionFormScreen(
+      {this.subscription, this.budgetRepository, super.key});
 
   final Subscription? subscription;
   final BudgetRepository? budgetRepository;
@@ -100,11 +101,13 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
     if (lines.isNotEmpty && _nameController.text.trim().isEmpty) {
       _nameController.text = lines.first;
     }
-    final priceMatch =
-        RegExp(r'(?:rp|idr)?\s*([\d.]+(?:,\d{1,2})?)', caseSensitive: false)
-            .firstMatch(text);
+    final priceMatch = RegExp(
+      r'(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)',
+      caseSensitive: false,
+    ).firstMatch(text);
     if (priceMatch != null && _priceController.text.trim().isEmpty) {
-      _priceController.text = priceMatch.group(1)!.replaceAll(',', '.');
+      _priceController.text =
+          priceMatch.group(1)!.replaceAll('.', '').replaceAll(',', '');
     }
     final dateMatch =
         RegExp(r'(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})').firstMatch(text);
@@ -188,11 +191,16 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
     final budget = await _budgetRepository.getMonthlyBudget();
     if (budget != null) {
       final subscriptions = await _repository.getActiveSubscriptions();
-      final others = subscriptions.where((item) => item.id != widget.subscription?.id);
-      final projected = SubscriptionBusinessRules.monthlyBurnRate([...others, proposed]);
-      if (BudgetRules.wouldExceed(current: 0, addition: projected, budget: budget) && mounted) {
+      final others =
+          subscriptions.where((item) => item.id != widget.subscription?.id);
+      final projected =
+          SubscriptionBusinessRules.monthlyBurnRate([...others, proposed]);
+      if (BudgetRules.wouldExceed(
+              current: 0, addition: projected, budget: budget) &&
+          mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Over our monthly budget.')),
+          const SnackBar(
+              content: Text('Pengeluaran melebihi anggaran bulanan.')),
         );
         return;
       }
@@ -230,17 +238,16 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
 
   Future<void> _scheduleReminders(int id, Subscription subscription) async {
     try {
-      final dates =
-          SubscriptionBusinessRules.reminderDates(subscription.nextDueDate);
-      for (var index = 0; index < dates.length; index++) {
-        final daysBefore = [3, 1][index];
-        final scheduledAt = dates[index];
+      final reminders =
+          SubscriptionBusinessRules.reminders(subscription.nextDueDate);
+      for (final reminder in reminders) {
         await LocalNotificationService.instance
             .scheduleReminder(
-              id: id * 10 + daysBefore,
+              id: id * 10 + reminder.daysBefore,
               title: 'Pengingat langganan',
-              body: '${subscription.name} jatuh tempo dalam $daysBefore hari.',
-              scheduledAt: scheduledAt,
+              body:
+                  '${subscription.name} jatuh tempo dalam ${reminder.daysBefore} hari.',
+              scheduledAt: reminder.scheduledAt,
             )
             .timeout(const Duration(seconds: 5));
       }
@@ -262,7 +269,11 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
           const SizedBox(height: 16),
           AppTextField(label: 'Kategori', controller: _categoryController),
           const SizedBox(height: 16),
-          AppTextField(label: 'Biaya dalam IDR', controller: _priceController),
+          AppTextField(
+            label: 'Biaya dalam IDR',
+            controller: _priceController,
+            keyboardType: TextInputType.number,
+          ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _isScanning ? null : _chooseScanSource,
@@ -296,9 +307,8 @@ class _SubscriptionFormScreenState extends State<SubscriptionFormScreen> {
             title: const Text('Jatuh tempo berikutnya'),
             subtitle: Text(
                 '${_nextDueDate.day}/${_nextDueDate.month}/${_nextDueDate.year}'),
-            trailing: IconButton(
-                onPressed: _selectDate,
-                icon: const Icon(Icons.calendar_month_outlined)),
+            trailing: const Icon(Icons.calendar_month_outlined),
+            onTap: _selectDate,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

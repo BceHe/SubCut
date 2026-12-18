@@ -2,9 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:subcut/features/subscriptions/domain/subscription_business_rules.dart';
 import 'package:subcut/features/subscriptions/models/subscription.dart';
 
-Subscription _subscription(int price, BillingCycle cycle, {bool active = true}) => Subscription(
-      name: 'Service', category: 'Test', price: price, billingCycle: cycle,
-      nextDueDate: DateTime(2026, 12, 1), isActive: active,
+Subscription _subscription(int price, BillingCycle cycle,
+        {bool active = true}) =>
+    Subscription(
+      name: 'Service',
+      category: 'Test',
+      price: price,
+      billingCycle: cycle,
+      nextDueDate: DateTime(2026, 12, 1),
+      isActive: active,
     );
 
 void main() {

@@ -17,11 +17,13 @@ class TransactionRecord {
   final TransactionSource source;
   final String? merchantName;
 
-  factory TransactionRecord.fromMap(Map<String, Object?> map) => TransactionRecord(
+  factory TransactionRecord.fromMap(Map<String, Object?> map) =>
+      TransactionRecord(
         id: map['id'] as int?,
         subscriptionId: map['subscription_id'] as int?,
         amount: map['amount'] as int,
-        transactionDate: DateTime.parse(map['transaction_date'] as String).toLocal(),
+        transactionDate:
+            DateTime.parse(map['transaction_date'] as String).toLocal(),
         source: TransactionSource.values.byName(map['source'] as String),
         merchantName: map['merchant_name'] as String?,
       );

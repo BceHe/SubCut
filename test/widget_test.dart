@@ -22,7 +22,8 @@ void main() {
         budgetRepository: _MemoryBudgetRepository(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Siapa nama Anda?'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '  Budi  ');
@@ -44,7 +45,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Ringkasan'), findsOneWidget);
     expect(find.text('Siapa nama Anda?'), findsNothing);

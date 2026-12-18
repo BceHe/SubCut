@@ -1,113 +1,169 @@
-#  SubCut
+# SubCut
 
-> **Smart Subscription Tracker & Automated Recurring Expense Manager**
+**SubCut - Smart Subscription Tracker** adalah aplikasi Flutter local-first
+untuk membantu pengguna mencatat langganan berulang, melihat perkiraan biaya,
+dan mengingat tanggal tagihan.
 
----
+Dokumen ini menjadi ringkasan proyek sekaligus brief untuk AI/agen yang akan
+membuat presentasi PowerPoint. Gunakan bagian **Status fitur saat ini** sebagai
+sumber fakta; jangan menyajikan fitur rencana sebagai fitur yang sudah aktif.
 
-##  Deskripsi Masalah
+## Ringkasan untuk presentasi
 
-Perkembangan layanan digital berbasis langganan (*subscription-based models*) seperti platform *streaming*, aplikasi *SaaS*, *cloud storage*, hingga keanggotaan *gym* menyebabkan fenomena **"Subscription Fatigue"** dan **"Subscription Drift"**. 
+- **Masalah:** biaya langganan kecil yang tersebar mudah terlupakan, termasuk
+  tanggal tagihan dan total pengeluaran bulanan.
+- **Pengguna sasaran:** mahasiswa dan pekerja yang memakai beberapa layanan
+  berlangganan dan ingin mengelola pengeluarannya.
+- **Solusi:** satu aplikasi untuk mencatat langganan, memperkirakan burn rate,
+  membandingkan biaya dengan anggaran, mencatat pembayaran, serta melihat
+  pengingat dan alat bantu ekstraksi data.
+- **Nilai utama:** visibilitas pengeluaran dan pengelolaan lokal tanpa integrasi
+  kredensial atau API perbankan.
+- **Platform utama demo:** Android. Tampilan web dapat dipakai untuk demo UI,
+  tetapi penyimpanan web saat ini bersifat sementara di memori.
 
-Banyak pengguna tidak menyadari akumulasi biaya kecil yang ditarik secara berkala dari rekening atau dompet digital mereka. Masalah utama yang dihadapi meliputi:
-* Lupa membatalkan masa uji coba gratis (*free trial*) sebelum otomatis berubah menjadi langganan berbayar.
-* Kesulitan melacak tanggal jatuh tempo dari berbagai layanan yang terpisah-pisah.
-* Ketidakjelasan total akumulasi pengeluaran bulanan/tahunan untuk seluruh layanan berbayar.
+## Status fitur saat ini
 
----
+| Fitur | Status dan batasan |
+| --- | --- |
+| Profil lokal | Pengguna memasukkan nama tampilan yang disimpan secara lokal. |
+| Langganan | Tambah, lihat, edit, dan hapus (soft delete) langganan. Data mencakup nama, kategori, biaya, siklus, tanggal jatuh tempo, dan status uji coba. |
+| Dashboard | Menampilkan perkiraan biaya bulanan/tahunan, daftar langganan aktif, grafik biaya, dan perbandingan terhadap anggaran bulanan. |
+| Anggaran | Anggaran disimpan per bulan dan dibandingkan dengan burn rate langganan aktif. |
+| Riwayat pembayaran | Pengguna dapat mencatat pembayaran manual per bulan. |
+| Parser notifikasi | Teks transaksi dapat dimasukkan melalui alur simulasi untuk mengekstrak merchant dan nominal. Ini **bukan** listener notifikasi bank yang berjalan otomatis di latar belakang. |
+| OCR invoice | ML Kit membaca teks invoice di perangkat dan membantu mengisi nama, nominal, serta tanggal. Pengguna tetap perlu memeriksa hasil ekstraksi. |
+| Pengingat | Aplikasi menjadwalkan pengingat lokal H-3 dan H-1 pukul 09.00 saat menyimpan langganan. Uji pengiriman notifikasi pada perangkat Android sebelum demo. |
+| Shortcut pembatalan | Membuka halaman eksternal untuk layanan yang dikenali; layanan lain diarahkan ke halaman langganan Google Play. Aplikasi tidak membatalkan layanan secara otomatis. |
+| Penyimpanan | Android/iOS memakai SQLite terenkripsi SQLCipher dengan kunci di secure storage. Implementasi web memakai penyimpanan memori, bukan persistensi lintas sesi. |
 
-##  Profil Target Pengguna
+### Batasan dan klaim yang tidak boleh dibuat
 
-* **Demografi:** Mahasiswa, pekerja profesional, dan pengguna aktif ekosistem digital usia 18–35 tahun.
-* **Karakteristik:** 
-  * Menggunakan lebih dari 2 layanan berlangganan digital secara aktif.
-  * Sering bertransaksi menggunakan dompet digital (GoPay, OVO, ShopeePay) atau perbankan digital.
-  * Menginginkan fleksibilitas dalam mengelola keuangan pribadi tanpa harus membagikan kredensial login bank ke aplikasi pihak ketiga.
+- Tidak ada koneksi langsung ke bank, sinkronisasi cloud, atau pembayaran
+  langganan dari dalam aplikasi.
+- Parser notifikasi adalah simulasi input manual; jangan menyebutnya sebagai
+  integrasi notification listener otomatis.
+- OCR adalah bantuan ekstraksi teks, bukan jaminan akurasi. Belum ada hasil
+  pengukuran akurasi resmi; jangan mencantumkan angka akurasi tanpa data uji.
+- Pengingat harus didemonstrasikan dan diverifikasi pada perangkat Android;
+  jangan mengklaim notifikasi sudah tervalidasi di semua platform.
+- Aplikasi menyediakan shortcut pembatalan, bukan pembatalan satu sentuhan
+  yang menyelesaikan proses atas nama pengguna.
+- Jangan menampilkan data finansial pribadi atau mengarang hasil pengujian,
+  statistik pengguna, penghematan, atau dampak bisnis.
 
----
+## Teknologi dan alur data
 
-##  Manfaat Aplikasi
+- **Aplikasi:** Flutter dan Dart, dengan struktur folder feature-first.
+- **Database mobile:** SQLite melalui `sqflite_sqlcipher`; kunci database
+  disimpan melalui `flutter_secure_storage`.
+- **OCR:** Google ML Kit Text Recognition, diproses di perangkat.
+- **Pengingat:** `flutter_local_notifications` dan `timezone`.
+- **Gambar:** `image_picker` untuk kamera atau galeri.
+- **Tautan eksternal:** `url_launcher`.
+- **Backend:** tidak ada backend aplikasi untuk alur inti.
 
-1. **Mencegah Kerugian Finansial Pasif:** Membantu pengguna membatalkan uji coba gratis atau layanan yang tidak dipakai sebelum saldo terpotong otomatis.
-2. **Visibilitas Pengeluaran:** Memberikan gambaran transparan mengenai total pengeluaran langganan bulanan maupun tahunan.
-3. **Efisiensi Waktu & Privasi:** Melacak tagihan secara otomatis melalui notifikasi perangkat dan OCR lokal (*on-device*) tanpa mengompromikan keamanan data perbankan.
+Alur ringkas: pengguna memasukkan atau memindai informasi -> aplikasi
+menampilkan/mengonfirmasi data -> langganan disimpan lokal -> dashboard
+menghitung perkiraan biaya -> pengingat lokal dijadwalkan.
 
----
+## Menjalankan aplikasi
 
-##  Daftar Fitur Inti (Target 12 Pertemuan)
+Prasyarat: Flutter SDK yang memenuhi batas di `pubspec.yaml`; Android emulator
+atau perangkat direkomendasikan untuk demo fitur mobile.
 
-Fitur-fitur ini dirancang secara realistis untuk diselesaikan dalam durasi proyek 12 pertemuan:
+```powershell
+flutter pub get
+flutter run
+```
 
-1. **Dashboard Ringkasan & Burn Rate**
-   * Menampilkan total estimasi pengeluaran langganan bulanan dan tahunan.
-   * Daftar kartu langganan aktif yang diurutkan berdasarkan tanggal jatuh tempo terdekat.
-2. **Manajemen Data Langganan (CRUD Manual)**
-   * Menambah, mengedit, dan menghapus entitas langganan (nama, biaya, siklus tagihan, kategori, dan tanggal jatuh tempo).
-3. **Simulasi/Pencatatan Otomatis via Notification Listener**
-   * Membaca dan menganalisis teks notifikasi transaksi bank/E-Wallet untuk mendeteksi transaksi berulang secara otomatis.
-4. **Peringatan & Notifikasi Lokal (Local Scheduled Alerts)**
-   * Mengirim notifikasi pengingat ke perangkat pada H-3 dan H-1 sebelum tanggal jatuh tempo atau masa uji coba berakhir.
-5. **OCR Struk / Invoice Scanner (On-Device ML Kit)**
-   * Mengunggah atau memfoto kuitansi digital untuk mengekstrak nama merchant, nominal, dan tanggal secara otomatis.
-6. **Simulasi Pembatalan (1-Tap Shortcut)**
-   * Tombol pintas (*deep link*) yang mengarahkan pengguna ke halaman pembatalan langganan di Google Play / App Store / situs resmi merchant.
+Jalankan di web untuk demo UI:
 
----
+```powershell
+flutter run -d chrome
+```
 
-##  Fitur yang Tidak Dikerjakan (Out of Scope)
+Web tidak memakai database SQLite dan data langganan/riwayat/anggaran pada
+implementasi saat ini tidak bertahan setelah aplikasi dimulai ulang.
 
-Untuk memastikan proyek selesai tepat waktu dalam 12 pertemuan, fitur-fitur berikut **tidak dimasukkan** ke dalam ruang lingkup pengerjaan:
+## Pemeriksaan dan pengujian
 
-* ❌ **Integrasi Langsung Open Banking / API Perbankan Asli:** Tidak menggunakan koneksi API bank riil (seperti Plaid/Layanan Agregator Bank) demi menghindari kompleksitas regulasi dan biaya API.
-* ❌ **Fitur Pembatalan Otomatis dari Dalam Aplikasi:** Aplikasi tidak bisa membatalkan langganan secara langsung atas nama pengguna; aplikasi hanya menyediakan pintas/tautan navigasi.
-* ❌ **Sistem Akun Multi-Device Cloud Sync:** Data tersimpan secara lokal di perangkat (*local storage*); tidak menggunakan autentikasi server backend berbasis cloud.
-* ❌ **Pembayaran Tagihan Langsung di Aplikasi:** Aplikasi tidak berfungsi sebagai *payment gateway* untuk membayar tagihan langganan.
+```powershell
+flutter analyze
+flutter test
+```
 
----
-
-##  Kriteria Aplikasi Dinyatakan Berhasil
-
-Aplikasi dinyatakan berhasil memenuhi standar proyek jika:
-
-1. **Akurasi OCR & Parser:** Fitur scan OCR dan *notification parser* mampu mengekstrak nama merchant dan nominal biaya dengan tingkat keberhasilan minimal 85% pada pengujian sampel.
-2. **Pencatatan Database Lokal:** Data langganan yang ditambahkan (baik manual maupun otomatis) tersimpan dengan aman di database lokal (SQLite) tanpa hilang saat aplikasi ditutup.
-3. **Ketepatan Notifikasi Pengingat:** Sistem berhasil memicu notifikasi lokal sesuai jadwal (H-3 dan H-1) pada Android Simulator maupun perangkat fisik.
-4. **Perhitungan Otomatis:** Akumulasi *monthly burn rate* di dashboard menghitung total biaya dari seluruh langganan aktif secara akurat.
-5. **Kestabilan Aplikasi:** Aplikasi berjalan lancar tanpa mengalami *crash* saat menjalankan skenario utama (*User Acceptance Testing*).
-
----
-
-##  Tech Stack & Environment
-
-* **Framework:** Flutter (Dart)
-* **Penyimpanan Lokal:** SQLite / Hive
-* **OCR Engine:** Google ML Kit Text Recognition
-* **Testing & Emulator:** Android Studio (Android SDK)
-
-## Local Data & Persistence
-
-Subscription data is stored locally on Android and iOS in an encrypted SQLite database. The database key is stored using the platform's secure storage. No subscription data is sent to a backend.
-
-### Code locations
-
-* Data model and SQLite serialization: `lib/features/subscriptions/models/subscription.dart`
-* Database schema, SQLCipher setup, and key storage: `lib/core/database/local_database.dart`
-* Subscription CRUD operations: `lib/features/subscriptions/data/subscription_repository.dart`
-* Create and update form: `lib/features/subscriptions/presentation/subscription_form_screen.dart`
-* Read/list and delete flow: `lib/features/dashboard/presentation/dashboard_screen.dart` and `lib/features/subscriptions/presentation/detail_screen.dart`
-* Persistence integration test: `integration_test/subscription_persistence_test.dart`
-
-### Persistence demo
-
-1. Run the app on an Android emulator or device with `flutter run`.
-2. Add a subscription and confirm it appears on the dashboard.
-3. Stop and relaunch the app with `flutter run`; confirm the subscription is still listed.
-4. Edit the subscription, stop and relaunch the app, then confirm the updated value remains.
-5. Delete it and confirm it no longer appears in the active dashboard list.
-
-Run the native persistence test on a connected Android or iOS device:
+Tes persistensi native memerlukan perangkat Android/iOS yang terhubung:
 
 ```powershell
 flutter test integration_test/subscription_persistence_test.dart -d <device-id>
 ```
 
-The test creates a record, closes the database connection, reopens it, verifies the saved values, then checks update and delete behavior.
+Tes OCR membutuhkan perangkat Android/iOS dan memakai gambar invoice sintetis:
+
+```powershell
+flutter test integration_test/ocr_service_test.dart -d <device-id>
+```
+
+Jalankan pemeriksaan kamera, OCR, dan notifikasi pada perangkat yang sesuai;
+tes unit/widget saja tidak membuktikan perilaku plugin native tersebut.
+
+## Skenario demo yang disarankan
+
+1. Masukkan nama profil dan tetapkan anggaran bulanan.
+2. Tambahkan langganan bulanan dan tahunan; tunjukkan perkiraan biaya bulanan
+   dan tahunan di dashboard.
+3. Tunjukkan grafik kategori/langganan dan perbandingan terhadap anggaran.
+4. Edit langganan, lalu tunjukkan perubahan pada dashboard.
+5. Catat pembayaran manual atau masukkan teks contoh pada simulasi notifikasi;
+   jelaskan bahwa parser tidak membaca notifikasi secara otomatis.
+6. Pindai invoice contoh dan periksa hasil OCR sebelum menyimpan.
+7. Tunjukkan tanggal jatuh tempo dan pengingat lokal; pastikan notifikasi
+   benar-benar tampil pada perangkat demo.
+8. Tunjukkan shortcut pembatalan eksternal dan jelaskan bahwa pengguna
+   menyelesaikan pembatalan di situs/kanal layanan.
+9. Tutup dan buka kembali aplikasi untuk memeriksa persistensi data mobile.
+
+Gunakan data contoh yang dibuat khusus untuk demo, bukan data akun atau transaksi
+pribadi.
+
+## Brief untuk AI/agen pembuat PowerPoint
+
+Buat presentasi proyek dalam **Bahasa Indonesia**, sekitar **8-10 slide**,
+untuk audiens kelas/dosen. Ceritakan masalah, solusi, cara kerja, dan demo
+SubCut secara jelas. Gunakan bahasa sederhana, kalimat pendek, dan paling
+banyak 3-5 poin ringkas per slide. Tambahkan catatan pembicara singkat bila
+berguna.
+
+Urutan slide yang disarankan:
+
+1. **Judul** - SubCut, Smart Subscription Tracker, nama tim/anggota sebagai
+   placeholder yang harus diisi pengguna.
+2. **Masalah** - langganan tersebar, tanggal tagihan terlupa, dan sulit melihat
+   total pengeluaran.
+3. **Pengguna dan kebutuhan** - siapa yang dibantu dan kebutuhan mengelola
+   langganan secara praktis.
+4. **Solusi** - alur SubCut dari pencatatan sampai ringkasan biaya.
+5. **Fitur utama** - dashboard, CRUD langganan, anggaran, dan riwayat.
+6. **Cara kerja/arsitektur** - Flutter, SQLite terenkripsi pada mobile, OCR
+   lokal, dan notifikasi terjadwal; sertakan diagram alur sederhana.
+7. **Privasi dan batasan** - data inti disimpan lokal; tidak ada integrasi bank
+   atau cloud; parser notifikasi masih simulasi.
+8. **Demo aplikasi** - gunakan screenshot aktual dari aplikasi atau placeholder
+   berlabel jelas; jangan membuat screenshot seolah-olah berasal dari aplikasi.
+9. **Pengujian dan status** - bedakan tes otomatis yang lulus dari fitur native
+   yang masih perlu diuji pada perangkat.
+10. **Kesimpulan dan pengembangan berikutnya** - manfaat yang dituju dan ide
+    masa depan yang diberi label sebagai rencana, bukan kemampuan saat ini.
+
+Arahan visual: gaya modern dan bersih, palet teal/biru dengan latar terang,
+gunakan ilustrasi kalender, kartu langganan, dan grafik sederhana. Pastikan
+teks terbaca dan grafik tidak menyiratkan angka atau hasil yang tidak tersedia.
+Tandai dengan jelas mana implementasi sekarang, demo simulasi, dan rencana
+pengembangan.
+
+## Referensi proyek
+
+- [HowToRun.md](./HowToRun.md) - instruksi menjalankan aplikasi dan alur demo.
+- [MVP.md](./MVP.md) - user story dan kriteria MVP.
+- [Architecture.md](./Architecture.md) - detail arsitektur dan penyimpanan.

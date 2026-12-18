@@ -2,7 +2,7 @@
 
 ## 1. Project Overview & Purpose
 
-**SubCut** is a full-stack, local-first mobile and desktop-ready application designed to help users combat "Subscription Fatigue" and "Subscription Drift". The application provides passive financial protection by tracking recurring digital subscriptions, automatically detecting transactions via local device notification listeners and on-device OCR, and presenting clear expenditure summaries without requiring bank credential sharing or cloud-based server dependencies.
+**SubCut** is a local-first Flutter app for tracking recurring subscriptions, budgets, and payment history. The primary demo target is Android; a web build is available for UI demonstrations. Invoice text is recognized on-device with ML Kit, while transaction-notification parsing is currently a manual simulation, not a background notification listener. The core app does not require a backend or bank credentials.
 
 ## 2. Tech Stack & Environment
 
@@ -10,19 +10,19 @@
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
-| Client framework | Flutter | Cross-platform mobile UI for Android and iOS |
+| Client framework | Flutter | Mobile app for Android/iOS, with a web UI demo |
 | Language | Dart | Application, domain, and test code |
-| Architecture | Feature-first | Isolates auth, dashboard, subscriptions, automation, and settings |
+| Architecture | Feature-first | Organizes dashboard, subscriptions, settings, and shared services |
 | Navigation | Flutter named routes | Central route definitions in `lib/routes/app_routes.dart` |
-| Local database | SQLite via `sqflite` | Structured offline storage for subscriptions and transactions |
-| Database encryption | SQLCipher-compatible SQLite driver | Encrypts the local database at rest |
+| Local database | SQLite via `sqflite_sqlcipher` | Structured offline storage for subscriptions, transactions, and budgets on mobile |
+| Database encryption | SQLCipher | Encrypts the mobile database at rest |
 | Secure key storage | `flutter_secure_storage` | Stores the database encryption key in Android Keystore or iOS Keychain |
 | OCR | Google ML Kit Text Recognition | On-device receipt and invoice text recognition |
-| Camera and images | `image_picker` or Flutter camera APIs | Captures or selects receipt images for OCR |
-| Notifications | `flutter_local_notifications` | Schedules H-3 and H-1 local reminders |
-| Android automation | Native Android Notification Listener Service | Reads permitted transaction notifications locally |
+| Camera and images | `image_picker` | Captures or selects invoice images for OCR |
+| Notifications | `flutter_local_notifications` | Schedules local H-3 and H-1 reminders on Android |
+| Notification parsing | In-app `NotificationParser` | Parses user-entered example text; no background listener is implemented |
 | External links | `url_launcher` | Opens official subscription management pages |
-| Testing | Flutter test and widget tests | Validates domain logic, widgets, and user flows |
+| Testing | Flutter unit, widget, and integration tests | Validates app logic and native OCR/persistence flows |
 
 ### Environment
 
@@ -40,6 +40,87 @@ routes   -> features
 ```
 
 Feature code may use shared services, database abstractions, utilities, and widgets from `core`. The `core` layer must not import feature presentation code.
+
+### Implemented Architecture Diagram
+
+```mermaid
+flowchart TB
+    user([User]) --> app[SubCutApp and AppRoutes]
+    app --> gate[ProfileEntryGate]
+    gate --> dashboard[DashboardScreen]
+    gate -->|profile not set| profile[ProfileScreen / ProfileForm]
+
+    subgraph ui[Flutter presentation]
+        dashboard
+        form[SubscriptionFormScreen]
+        history[HistoryScreen]
+        detail[DetailScreen]
+        profile
+        chart[SubscriptionPieChart]
+    end
+
+    dashboard --> form
+    dashboard --> history
+    dashboard --> detail
+    dashboard --> profile
+    dashboard --> chart
+
+    subgraph data[Repositories]
+        subscriptions[SubscriptionRepository]
+        transactions[TransactionRepository]
+        budgets[BudgetRepository]
+        profiles[ProfileRepository]
+    end
+
+    dashboard --> subscriptions
+    dashboard --> budgets
+    dashboard --> profiles
+    form --> rules[SubscriptionBusinessRules]
+    form --> budgetRules[BudgetRules]
+    rules --> subscriptions
+    dashboard --> budgetRules
+    history --> transactions
+    history -->|manual simulation text| parser[NotificationParser]
+    parser --> transactions
+    detail -->|soft delete| subscriptions
+
+    subgraph native[Android/iOS local storage]
+        database[LocalDatabase]
+        sqlite[(SQLite with SQLCipher)]
+        secure[FlutterSecureStorage<br/>database key and profile name]
+        database --> sqlite
+        database -->|database key| secure
+    end
+
+    subscriptions --> database
+    transactions --> database
+    budgets --> database
+    profiles --> secure
+
+    subgraph scan[Invoice OCR flow]
+        picker[ImagePicker] --> ocr[OcrService]
+        ocr --> mlkit[ML Kit on-device]
+        mlkit -->|recognized text for user review| form
+    end
+    form --> picker
+
+    rules --> notifications[LocalNotificationService]
+    notifications --> androidNotif[Android scheduled notifications]
+    detail --> launcher[url_launcher]
+    launcher --> external[Merchant or Google Play page]
+
+    subgraph web[Web demo]
+        memory[(In-memory subscription, transaction, and budget data)]
+    end
+    subscriptions -. web .-> memory
+    transactions -. web .-> memory
+    budgets -. web .-> memory
+```
+
+On Android/iOS, repositories use the encrypted SQLite database. On web, the
+subscription, transaction, and budget repositories use in-memory data, so those
+records do not persist across app restarts. Notification text is entered in the
+history screen for simulation; it is not collected from device notifications.
 
 ---
 
@@ -176,9 +257,9 @@ CREATE INDEX idx_transactions_subscription_date
 
 * Data langganan, transaksi, dan pengaturan disimpan secara lokal menggunakan SQLite terenkripsi.
 * Operasi CRUD dilakukan secara lokal tanpa mengirim data finansial ke server eksternal.
-* Pembaruan tanggal jatuh tempo (*NextDueDate*) disesuaikan secara otomatis setelah siklus tagihan berikutnya terdeteksi atau dikonfirmasi.
+* Tanggal jatuh tempo berikutnya dimasukkan atau diperbarui pengguna; aplikasi menjadwalkan pengingat berdasarkan tanggal tersebut dan tidak mendeteksi transaksi berulang otomatis.
 * Database key disimpan di Android Keystore atau iOS Keychain, bukan di source code atau `.env`.
-* `raw_text` is retained only locally and may be cleared by the user from settings.
+* Skema menyediakan kolom opsional `raw_text` dan `confidence`, tetapi alur transaksi saat ini tidak menyimpan atau mengelola nilai tersebut dari UI.
 
 ---
 
@@ -189,20 +270,16 @@ Struktur kode menerapkan pendekatan *Feature-First* agar modular dan mudah diraw
 ```text
 lib/
 ├── core/
-│   ├── constants/              # Pola Regex untuk parsing teks bank/e-wallet, konstanta warna
-│   ├── database/               # Konfigurasi lokal SQLite terenkripsi
-│   ├── services/               # Background Notification Listener, Local Notifications, & ML Kit OCR
-│   ├── utils/                  # Format mata uang IDR & helper perhitungan tanggal
-│   └── widgets/                # Komponen UI umum yang dipakai lintas fitur
-│
+│   ├── database/               # Encrypted local SQLite database
+│   ├── services/               # Auth, local notifications, and ML Kit OCR
+│   ├── utils/                  # Currency formatting
+│   └── widgets/                # Shared form and button widgets
 ├── features/
-│   ├── auth/                   # Prototype akses lokal dan model pengguna
-│   ├── dashboard/              # Ringkasan Burn Rate & kartu langganan terdekat
-│   ├── subscriptions/          # CRUD Manual & Detail Langganan
-│   ├── automation/             # Notification Listener & OCR Receipt Scanner Engine
-│   └── settings/               # Pengaturan pengingat lokal (H-3 / H-1) & preferensi
-│
-├── routes/                     # Definisi route dan navigasi antar screen
+│   ├── auth/                   # Local user model
+│   ├── dashboard/              # Dashboard, payment history, budget/chart widgets
+│   ├── settings/               # Profile and monthly budget
+│   └── subscriptions/          # Models, repositories, rules, parser, and screens
+├── routes/                     # Named routes
 ├── app.dart
 └── main.dart
 
@@ -223,20 +300,20 @@ lib/
 * Menambah, mengedit, dan menghapus entitas langganan secara manual.
 
 
-3. **Pencatatan Otomatis via Notification Listener**:
-* Membaca dan menganalisis teks notifikasi transaksi bank/e-wallet di latar belakang secara lokal.
+3. **Simulasi Parser Notifikasi**:
+* Pengguna memasukkan contoh teks transaksi di halaman riwayat; parser mengekstrak merchant dan nominal. Tidak ada listener notifikasi otomatis di latar belakang.
 
 
 4. **Peringatan & Notifikasi Lokal (Local Scheduled Alerts)**:
-* Mengirim pengingat ke perangkat pada **H-3** dan **H-1** sebelum tanggal jatuh tempo atau masa uji coba berakhir.
+* Menjadwalkan pengingat Android pada **H-3** dan **H-1** sebelum tanggal jatuh tempo berikutnya.
 
 
 5. **OCR Struk / Invoice Scanner (On-Device ML Kit)**:
-* Memindai kuitansi digital secara lokal untuk mengekstrak nama merchant, nominal, dan tanggal secara otomatis.
+* Memindai gambar invoice di perangkat dan membantu mengisi kandidat nama, nominal, serta tanggal. Pengguna perlu meninjau hasil sebelum menyimpan.
 
 
 6. **Simulasi Pembatalan (1-Tap Shortcut)**:
-* Menyediakan tautan cepat/deep link ke halaman manajemen langganan resmi (Google Play / App Store / situs merchant).
+* Membuka tautan eksternal untuk merchant yang dikenali; layanan lain diarahkan ke halaman langganan Google Play. Pembatalan tetap dilakukan oleh pengguna di halaman tujuan.
 
 
 
@@ -265,5 +342,5 @@ lib/
 
 * Kode sumber lengkap aplikasi Flutter.
 * Skema database lokal dan inisialisasi penyimpanan terenkripsi.
-* Konfigurasi *dependencies* pada `pubspec.yaml` (`sqflite`, SQLCipher-compatible driver, `flutter_secure_storage`, `flutter_local_notifications`, and `google_mlkit_text_recognition`).
-* `README.md` mencakup panduan instalasi, konfigurasi izin Android/iOS untuk *Notification Listener* dan *Camera/OCR*, serta cara menjalankan pengujian aplikasi.
+* Konfigurasi *dependencies* pada `pubspec.yaml` (`sqflite_sqlcipher`, `flutter_secure_storage`, `flutter_local_notifications`, `image_picker`, and `google_mlkit_text_recognition`).
+* `README.md` mencakup panduan instalasi, alur demo, dan cara menjalankan tes unit serta tes integrasi OCR/persistensi.

@@ -29,7 +29,8 @@ class Subscription {
   final DateTime? updatedAt;
   final bool isActive;
 
-  double get monthlyCost => billingCycle == BillingCycle.monthly ? price.toDouble() : price / 12;
+  double get monthlyCost =>
+      billingCycle == BillingCycle.monthly ? price.toDouble() : price / 12;
 
   Subscription copyWith({
     int? id,

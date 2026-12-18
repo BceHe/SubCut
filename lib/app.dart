@@ -85,7 +85,10 @@ class SubCutApp extends StatelessWidget {
         switch (settings.name) {
           case AppRoutes.dashboard:
             return MaterialPageRoute(
-              builder: (_) => DashboardScreen(budgetRepository: budget),
+              builder: (_) => DashboardScreen(
+                budgetRepository: budget,
+                profileRepository: repository,
+              ),
             );
           case AppRoutes.profile:
             return MaterialPageRoute(

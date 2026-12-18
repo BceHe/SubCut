@@ -40,8 +40,10 @@ void main() {
     });
 
     test('detects a proposed subscription over the limit', () {
-      expect(BudgetRules.wouldExceed(current: 0, addition: 100, budget: 100), isFalse);
-      expect(BudgetRules.wouldExceed(current: 0, addition: 101, budget: 100), isTrue);
+      expect(BudgetRules.wouldExceed(current: 0, addition: 100, budget: 100),
+          isFalse);
+      expect(BudgetRules.wouldExceed(current: 0, addition: 101, budget: 100),
+          isTrue);
     });
   });
 

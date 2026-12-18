@@ -23,12 +23,20 @@ class SubscriptionPieChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chartSlices = (slices ?? subscriptions!.map((item) => CostSlice(
-      name: item.name,
-      amount: item.monthlyCost.round(),
-    )).toList()).where((item) => item.amount > 0).toList();
+    final chartSlices = (slices ??
+            subscriptions!
+                .map((item) => CostSlice(
+                      name: item.name,
+                      amount: item.monthlyCost.round(),
+                    ))
+                .toList())
+        .where((item) => item.amount > 0)
+        .toList();
     if (chartSlices.isEmpty) {
-      return const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Belum ada data untuk grafik.')));
+      return const Card(
+          child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('Belum ada data untuk grafik.')));
     }
     final total = chartSlices.fold<int>(0, (sum, item) => sum + item.amount);
     final colors = _colors(context, chartSlices.length);
@@ -37,7 +45,9 @@ class SubscriptionPieChart extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            slices == null ? 'Biaya per langganan' : 'Riwayat biaya per langganan',
+            slices == null
+                ? 'Biaya per langganan'
+                : 'Riwayat biaya per langganan',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 16),
@@ -46,9 +56,8 @@ class SubscriptionPieChart extends StatelessWidget {
             height: 190,
             child: CustomPaint(
               painter: _PiePainter(
-                values: chartSlices
-                    .map((item) => item.amount.toDouble())
-                    .toList(),
+                values:
+                    chartSlices.map((item) => item.amount.toDouble()).toList(),
                 colors: colors,
               ),
             ),
@@ -60,10 +69,20 @@ class SubscriptionPieChart extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(children: [
-                Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                Container(
+                    width: 12,
+                    height: 12,
+                    decoration:
+                        BoxDecoration(color: color, shape: BoxShape.circle)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(item.name)),
-                Text('${formatIdr(item.amount)} (${(item.amount / total * 100).toStringAsFixed(0)}%)'),
+                Expanded(
+                  child: Text(
+                    item.name,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(
+                    '${formatIdr(item.amount)} (${(item.amount / total * 100).toStringAsFixed(0)}%)'),
               ]),
             );
           }),
@@ -73,7 +92,14 @@ class SubscriptionPieChart extends StatelessWidget {
   }
 
   List<Color> _colors(BuildContext context, int count) {
-    final base = [Theme.of(context).colorScheme.primary, Colors.orange, Colors.green, Colors.purple, Colors.red, Colors.teal];
+    final base = [
+      Theme.of(context).colorScheme.primary,
+      Colors.orange,
+      Colors.green,
+      Colors.purple,
+      Colors.red,
+      Colors.teal
+    ];
     return List.generate(count, (index) => base[index % base.length]);
   }
 }
@@ -87,7 +113,8 @@ class _PiePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final total = values.fold<double>(0, (sum, value) => sum + value);
     final diameter = math.min(size.width, size.height);
-    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: diameter / 2);
+    final rect =
+        Rect.fromCircle(center: size.center(Offset.zero), radius: diameter / 2);
     var start = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
       final sweep = values[i] / total * math.pi * 2;
@@ -97,5 +124,6 @@ class _PiePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PiePainter oldDelegate) => oldDelegate.values != values;
+  bool shouldRepaint(covariant _PiePainter oldDelegate) =>
+      oldDelegate.values != values;
 }

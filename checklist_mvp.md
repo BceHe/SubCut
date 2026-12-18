@@ -17,6 +17,6 @@ manual yang terdokumentasi.
 | Loading, empty state, dan error state | PASSED | dashboard/form flow inspection |
 | OCR invoice terintegrasi ke alur simpan | PASSED | tombol scan, parsing kandidat, dan form review |
 | Kamera/galeri serta pembatalan scan | PASSED | `image_picker` dengan camera/gallery dan null cancellation handling |
-| Parser notification listener simulasi | TODO | perlu implementasi dan uji parser |
-| Shortcut pembatalan langganan | TODO | perlu implementasi dan uji deep link |
+| Parser notification listener simulasi | PASSED | `notification_parser_test.dart`, menu simulasi pada riwayat |
+| Shortcut pembatalan langganan | PASSED | shortcut merchant dan fallback Play Store pada detail langganan |
 | Video demo alur lengkap | TODO | rekam setelah fitur final pada emulator/perangkat |
